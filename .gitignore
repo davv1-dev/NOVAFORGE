@@ -1,0 +1,9 @@
+/dist/
+/dados/
+/node_modules/
+/.angular/
+/out-tsc/
+/recursos-gerados/
+/.vercel/
+.env*
+!.env.example

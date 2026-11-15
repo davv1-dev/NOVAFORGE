@@ -1,0 +1,8 @@
+# Arquivos do SQLite gerados na raiz pelo servidor local.
+/dados/
+dist/
+node_modules/
+.angular/
+recursos-gerados/
+out-tsc/
+.env*

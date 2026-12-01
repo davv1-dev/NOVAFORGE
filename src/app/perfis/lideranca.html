@@ -1,0 +1,39 @@
+@switch (tela()) {
+  @case ('l-cal') {
+    <div class="g-pagehead"><div><h2>Calendário de liberações</h2><p>Organize a cobertura do turno por setor.</p></div><label>Setor<select data-change="sector" [value]="p.filtroSetor()" (change)="i.alterar('sector', $event)">
+    <option>Todos os setores</option>@for (setor of p.setores; track setor) { <option>{{ setor }}</option> }
+    </select></label></div>
+    <div class="g-card g-stack"><div class="g-row"><h3>Próximas liberações</h3><span class="g-pill">Novembro</span></div><div class="g-table">
+    @for (linha of p.liberacoes(); track linha.nome) {
+    <div class="g-table-row">
+    <div><b>{{ linha.nome }}</b><small>{{ linha.setor }} · {{ linha.horario }}</small></div>
+    <span class="g-pill" [class.good]="linha.situacao === 'Liberação confirmada'">{{ linha.situacao }}</span>
+    @if (linha.pedido) { <button class="g-btn" type="button" (click)="i.ir('l-pedido')">Ver pedido</button> }
+    </div>
+    } @empty { <p class="g-empty">Nenhuma liberação para este setor.</p> }
+    </div></div>
+  }
+  @case ('l-pedido') {
+    <div class="g-pagehead"><div><h2>Pedido de cobertura</h2><p>Planeje o revezamento de Produção.</p></div><span class="g-pill" data-bind="coverageStatus">{{ p.texto().coverageStatus }}</span></div>
+    <section class="g-card g-stack"><dl class="g-records" [hidden]="!p.visivel().hasCoverage"><div><dt>Funcionário</dt><dd>Marcos Silva</dd></div><div><dt>Setor</dt><dd>Produção</dd></div><div><dt>Data</dt><dd data-bind="coverageDay">{{ p.texto().coverageDay }}</dd></div><div><dt>Faixa de horário</dt><dd data-bind="coverageWindow">{{ p.texto().coverageWindow }}</dd></div></dl><p [hidden]="!p.visivel().noCoverage">Não há uma solicitação ativa de Marcos.</p><button class="g-btn g-primary" data-action="approveCoverage" [hidden]="!p.visivel().pendingCoverage" type="button" (click)="i.executar('approveCoverage')" [disabled]="i.ocupada()">Confirmar cobertura</button><button class="g-btn" data-go="l-cal" type="button" (click)="i.ir('l-cal')">Voltar ao calendário</button></section>
+  }
+  @case ('l-pitaco') {
+    <div class="g-pagehead"><div><h2>Pitaco do setor</h2><p>Disposição média da equipe em dias válidos.</p></div><label>Setor<select data-change="pitacoSector" [value]="p.setorPitaco()" (change)="i.alterar('pitacoSector', $event)"><option>Produção</option><option>Logística</option><option>Manutenção</option></select></label></div>
+    <section class="g-hero g-pitaco-sector"><div><p class="g-label" data-bind="pitacoSector">{{ p.texto().pitacoSector }}</p><h3 data-bind="sectorMood">{{ p.texto().sectorMood }}</h3><p data-bind="sectorRun">{{ p.texto().sectorRun }}</p></div><img class="g-mascot" [src]="p.humorSetor().imagem" alt="Pitaco do setor" width="101" height="101"></section>
+    <section class="g-card g-stack"><h3>Destaque mensal</h3><p data-bind="sectorBadge">{{ p.texto().sectorBadge }}</p><dl class="g-records">
+    @for (registro of p.diasSetor(); track registro.dia) {
+    <div><dt>{{ registro.dia }}</dt><dd>{{ registro.humor }}</dd></div>
+    }
+    </dl><p class="g-muted">O mínimo de respostas diário e mensal ainda está em definição. Dias sem expediente ficam fora do cálculo.</p></section>
+  }
+  @case ('l-avisos') {
+    <div class="g-pagehead"><div><h2>Notificações da liderança</h2><p>Solicitações de cobertura e reconhecimento da equipe.</p></div></div><div class="g-stack">
+    @for (aviso of p.avisos(); track aviso.id) {
+    <button type="button" class="g-card g-notice" (click)="i.marcarAviso(aviso)" [disabled]="i.ocupada()">
+    <span><b>{{ aviso.titulo }}</b><small>{{ aviso.descricao }}</small></span>
+    @if (p.leu(aviso.id)) { <app-icone nome="avançar" /> } @else { <span class="g-pill">Novo</span> }
+    </button>
+    } @empty { <p class="g-empty">Nenhuma notificação neste perfil.</p> }
+    </div>
+  }
+}

@@ -1,0 +1,71 @@
+<article class="g-app" [class.g-user-app]="perfil() === 'worker'"
+  [class.large]="pronto() && perfil() === 'worker' && p.dados().largeText"
+  [class.contrast]="pronto() && perfil() === 'worker' && p.dados().contrast" aria-label="SESI+ Presente">
+  <header class="g-shell-top" [attr.inert]="i.popupAberto() ? '' : null">
+    <div class="g-bar">
+      <div class="g-bar-inner">
+        <button class="g-brand" type="button" aria-label="Início do perfil" (click)="nav.inicio()">
+          <img src="/assets/logo-solucao.png" alt="SESI+ Presente" width="143" height="48">
+        </button>
+        <div class="g-bar-right">
+          <label class="g-profile-field">
+            <span>Perfil</span>
+            <select [disabled]="sessao.carregando()" (change)="trocarPerfil($event)">
+              @for (opcao of perfis; track opcao.id) {
+                <option [value]="opcao.id" [selected]="opcao.id === perfil()">{{ opcao.nome }}</option>
+              }
+            </select>
+          </label>
+          @if (perfil() === 'worker' || perfil() === 'lead') {
+            <button type="button" class="g-icon g-bell"
+              [attr.aria-label]="pronto() && p.naoLidos() ? 'Notificações: ' + p.naoLidos() + ' não lidas' : 'Notificações'"
+              (click)="i.ir(perfil() === 'lead' ? 'l-avisos' : 'avisos')">
+              <app-icone nome="sino" />
+              @if (pronto() && p.naoLidos() > 0) { <b>{{ p.naoLidos() }}</b> }
+            </button>
+          }
+          @if (perfil() === 'worker') {
+            <button type="button" class="g-avatar" aria-label="Perfil de Marcos Silva" (click)="i.ir('perfil')">MS</button>
+          }
+        </div>
+      </div>
+    </div>
+    <nav class="g-navigation" [class.g-mobile-nav]="perfil() === 'worker'" [class.g-app-tabs]="perfil() !== 'worker'"
+      [attr.aria-label]="perfil() === 'worker' ? 'Navegação do funcionário' : 'Áreas do painel'">
+      <div class="g-nav-inner">
+        @for (guia of guias(); track guia.tela) {
+          <button type="button" [attr.data-go]="guia.tela" [attr.aria-current]="nav.pertenceA(guia.tela) ? 'page' : null"
+            (click)="i.ir(guia.tela)">
+            @if (guia.icone; as icone) { <span class="g-nav-icon"><app-icone [nome]="icone" /></span> }
+            {{ guia.nome }}
+          </button>
+        }
+      </div>
+    </nav>
+  </header>
+  @if (pronto()) {
+    <main class="g-content" [attr.data-tela]="tela()" [attr.inert]="i.popupAberto() ? '' : null">
+      @if (areaSaude()) {
+        <button class="g-health-back" type="button" data-go="saude" (click)="i.ir('saude')"><app-icone nome="voltar" /> Voltar para Minha Saúde</button>
+      }
+      @if (areaConquistas()) {
+        <button class="g-health-back" type="button" data-go="conquistas" (click)="i.ir('conquistas')"><app-icone nome="voltar" /> Voltar para Conquistas</button>
+      }
+      @switch (perfil()) {
+        @case ('worker') { <app-telas-funcionario [tela]="tela()" /> }
+        @case ('aps') { <app-telas-aps [tela]="tela()" /> }
+        @case ('lead') { <app-telas-lideranca [tela]="tela()" /> }
+        @case ('rh') { <app-telas-rh [tela]="tela()" /> }
+      }
+    </main>
+  } @else {
+    <main class="g-content">
+      @if (sessao.carregando()) {
+        <p class="g-loading" role="status">Carregando o perfil…</p>
+      } @else if (sessao.erro()) {
+        <button class="g-btn" type="button" (click)="recarregar()">Tentar novamente</button>
+      }
+    </main>
+  }
+  @if (perfil() === 'worker' && i.popupAberto()) { <app-descanso-popup /> }
+</article>

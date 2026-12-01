@@ -1,0 +1,67 @@
+@switch (tela()) {
+  @case ('rh-indicadores') {
+    <div class="g-pagehead"><div><h2>Indicadores da unidade</h2><p>Participação e capacidade por período.</p></div><label>Período<select data-change="month" [value]="p.mes()" (change)="i.alterar('month', $event)"><option value="nov">Novembro de 2026</option><option value="oct">Outubro de 2026</option></select></label></div>
+    <div class="g-metrics g-four">
+    @for (metrica of p.capacidade(); track metrica.rotulo) {
+    <div class="g-card"><strong>{{ metrica.valor }}</strong><span>{{ metrica.rotulo }}</span></div>
+    }
+    </div>
+    <section class="g-card g-stack"><h3>Participação por setor</h3><p class="g-muted">Pessoas que usaram o programa no mês sobre o total de elegíveis.</p><div class="g-chart">
+    @for (linha of p.participacao(); track linha.setor) {
+    <div><div class="g-row"><b>{{ linha.setor }}</b><span>{{ linha.realizados }} de {{ linha.elegiveis }} · {{ linha.porcentagem }}%</span></div>
+    <div class="g-track" aria-hidden="true"><span [style.width.%]="linha.porcentagem"></span></div>
+    </div>
+    }
+    </div></section>
+    <button class="g-btn" data-go="rh-janelas" type="button" (click)="i.ir('rh-janelas')">Ver janelas de cobertura</button>
+  }
+  @case ('rh-janelas') {
+    <div class="g-pagehead"><div><h2>Janelas de cobertura</h2><p>Planejamento agregado da unidade.</p></div><label>Período<select data-change="month" [value]="p.mes()" (change)="i.alterar('month', $event)"><option value="nov">Novembro de 2026</option><option value="oct">Outubro de 2026</option></select></label></div><section class="g-card g-stack">
+    @for (janela of p.coberturaMensal(); track janela.dia) {
+    <div class="g-table-row"><div><b>{{ janela.dia }}</b><small>{{ janela.hora }}</small></div>
+    <span class="g-pill" [class.good]="janela.disponivel" [class.warn]="!janela.disponivel">{{ janela.disponivel ? 'Cobertura disponível' : 'Planejar revezamento' }}</span>
+    </div>
+    }
+    </section>
+  }
+  @case ('rh-premios') {
+    <div class="g-pagehead"><div><h2>Prêmios</h2><p>Gerencie os benefícios da carteira.</p></div><button class="g-btn g-primary" data-action="newReward" type="button" (click)="i.executar('newReward')" [disabled]="i.ocupada()">Cadastrar prêmio</button></div><section class="g-card"><div class="g-table">
+    @for (premio of p.dados().rewards; track premio.id) {
+    <div class="g-table-row"><div><b>{{ premio.name }}</b><small>{{ premio.category }} · {{ premio.price }} pts</small></div>
+    <span class="g-pill">{{ premio.quantity }} livres</span>
+    <button class="g-btn" type="button" (click)="i.nav.abrir('rh-editar', premio.id)">Editar</button>
+    </div>
+    } @empty { <p class="g-empty">Nenhum prêmio cadastrado.</p> }
+    </div></section>
+  }
+  @case ('rh-editar') {
+    <div class="g-pagehead"><div><h2 data-bind="editorTitle">{{ p.texto().editorTitle }}</h2><p>Configure a exibição e a oferta no catálogo.</p></div></div>
+    <form class="g-card g-formgrid" data-form="reward" [formGroup]="i.premio" (ngSubmit)="i.salvarPremio()"><label>Nome<input formControlName="nome" required maxlength="60"></label><label>Categoria<select formControlName="categoria">
+    @for (categoria of p.categorias; track categoria) { <option>{{ categoria }}</option> }
+    </select></label><label>Valor em pontos<input formControlName="pontos" type="number" min="1" step="1" required></label><label>Unidades livres<input formControlName="unidades" type="number" min="0" step="1" required></label><button class="g-btn g-primary" type="submit" [disabled]="i.ocupada() || i.premio.invalid">Salvar prêmio</button></form>
+  }
+  @case ('rh-folgas') {
+    <div class="g-pagehead"><div><h2>Limites de folgas</h2><p>Pedidos pendentes e aprovados ocupam uma vaga.</p></div><span class="g-pill">Novembro de 2026</span></div><section class="g-card g-stack">
+    @for (setor of p.setores; track setor) {
+    <form class="g-edit-item" (submit)="i.formulario('quota', $event, setor)">
+    <h3>{{ setor }}</h3><p class="g-muted">{{ p.ocupadas(setor) }} ocupada(s) · {{ p.limite(setor) - p.ocupadas(setor) }} livre(s)</p>
+    <label>Limite mensal<input name="limit" type="number" [min]="p.ocupadas(setor)" step="1" required [value]="p.limite(setor)"></label>
+    <button class="g-btn" type="submit" [disabled]="i.ocupada()">Salvar limite de {{ setor }}</button>
+    </form>
+    }
+    </section>
+  }
+  @case ('rh-resgates') {
+    <div class="g-pagehead"><div><h2>Pedidos de resgate</h2><p>Analise solicitações de folgas, produtos e viagens.</p></div></div><section class="g-card"><div class="g-table">
+    @for (pedido of p.dados().requests; track pedido.id) {
+    <div class="g-table-row"><div><b>{{ pedido.name }}</b><small>Marcos Silva · Produção · {{ pedido.price }} pts</small></div>
+    <span class="g-pill" [class]="p.estiloStatus(pedido.status)">{{ p.rotulosResgate[pedido.status] }}</span>
+    <button class="g-btn" type="button" (click)="i.nav.abrir('rh-pedido', pedido.id)">Abrir</button>
+    </div>
+    } @empty { <p class="g-empty">Nenhuma solicitação recebida.</p> }
+    </div></section>
+  }
+  @case ('rh-pedido') {
+    <div class="g-pagehead"><div><h2>Solicitação de benefício</h2><p data-bind="requestPerson">{{ p.texto().requestPerson }}</p></div><span class="g-pill" data-bind="requestStatus">{{ p.texto().requestStatus }}</span></div><section class="g-card g-stack"><h3 data-bind="requestName">{{ p.texto().requestName }}</h3><p data-bind="requestMeta">{{ p.texto().requestMeta }}</p><div [hidden]="!p.visivel().canDecide"><p class="g-muted">A recusa devolve os pontos ao funcionário e libera a vaga ou unidade reservada.</p><div class="g-actions"><button class="g-btn g-primary" data-action="approveReward" type="button" (click)="i.executar('approveReward')" [disabled]="i.ocupada()">Aprovar</button><button class="g-btn" data-action="rejectReward" type="button" (click)="i.executar('rejectReward')" [disabled]="i.ocupada()">Recusar</button></div></div><button class="g-btn" data-go="rh-resgates" type="button" (click)="i.ir('rh-resgates')">Voltar aos pedidos</button></section>
+  }
+}

@@ -1,0 +1,51 @@
+@switch (tela()) {
+  @case ('aps-fila') {
+    <div class="g-pagehead"><div><h2>Acolhimento</h2><p>Pedidos de apoio recebidos da Agenda.</p></div><span class="g-pill good">Equipe da APS</span></div>
+    <div class="g-metrics"><div class="g-card"><strong data-bind="waitingCount">{{ p.texto().waitingCount }}</strong><span>Aguardando acolhimento</span></div><div class="g-card"><strong data-bind="activeCount">{{ p.texto().activeCount }}</strong><span>Em acompanhamento</span></div></div>
+    <section class="g-card"><h3>Pedidos de apoio</h3><p class="g-empty" [hidden]="!p.visivel().noSupport">Nenhum pedido recebido nesta sessão.</p><div class="g-table" [hidden]="!p.visivel().hasSupport"><div class="g-table-row"><div><b>Marcos Silva</b><small data-bind="supportTopic">{{ p.texto().supportTopic }}</small></div><span class="g-pill" data-bind="supportStatus">{{ p.texto().supportStatus }}</span><button class="g-btn" data-go="aps-pedido" type="button" (click)="i.ir('aps-pedido')">Abrir pedido</button></div></div></section>
+  }
+  @case ('aps-pedido') {
+    <div class="g-pagehead"><div><h2>Pedido de apoio</h2><p>Marcos Silva</p></div><span class="g-pill" data-bind="supportStatus">{{ p.texto().supportStatus }}</span></div>
+    <div class="g-card g-stack"><p class="g-label">ASSUNTO</p><h3 data-bind="supportTopic">{{ p.texto().supportTopic }}</h3><p class="g-muted" data-bind="supportDetail">{{ p.texto().supportDetail }}</p><button class="g-btn g-primary" data-action="assume" [hidden]="!p.visivel().supportWaiting" type="button" (click)="i.executar('assume')" [disabled]="i.ocupada()">Assumir acolhimento</button><button class="g-btn" data-go="aps-fila" type="button" (click)="i.ir('aps-fila')">Voltar à fila</button></div>
+  }
+  @case ('aps-agenda') {
+    <div class="g-pagehead"><div><h2>Agenda de retornos</h2><p>Consulte horários e acompanhe alterações.</p></div><button class="g-btn" data-go="aps-vagas" type="button" (click)="i.ir('aps-vagas')">Vagas liberadas</button></div>
+    <section class="g-card"><h3>Retorno de Marcos Silva</h3><div class="g-table"><div class="g-table-row"><div><b data-bind="visitLong">{{ p.texto().visitLong }}</b><small data-bind="visitPlace">{{ p.texto().visitPlace }}</small></div><span class="g-pill" data-bind="visitStatus">{{ p.texto().visitStatus }}</span><button class="g-btn g-primary" data-go="aps-qr" type="button" (click)="i.ir('aps-qr')">Validar atendimento</button></div></div></section>
+  }
+  @case ('aps-vagas') {
+    <div class="g-pagehead"><div><h2>Vagas liberadas</h2><p>Horários devolvidos à agenda e motivos informados.</p></div></div><section class="g-card"><div class="g-stack">
+    @for (vaga of p.dados().released; track $index) {
+    <div class="g-table-row"><div><b>{{ vaga.when }}</b><small>{{ vaga.reason }}</small></div><span class="g-pill good">Disponível</span></div>
+    } @empty { <p class="g-empty">Nenhuma vaga liberada nesta sessão.</p> }
+    </div></section>
+  }
+  @case ('aps-planos') {
+    <div class="g-pagehead"><div><h2>Roteiros de cuidado</h2><p>Selecione o roteiro para Marcos Silva.</p></div><button class="g-btn" data-go="aps-editor" type="button" (click)="i.ir('aps-editor')">Montar roteiro modular</button></div>
+    <form class="g-card g-stack" data-form="plan" (submit)="i.formulario('plan', $event)" ><p class="g-label">ROTEIRO ATUAL</p><h3 data-bind="plan">{{ p.texto().plan }}</h3><label>Roteiro de demonstração<select name="plan" [value]="p.dados().plan"><option value="lombar">Dor lombar</option><option value="pressao">Pressão alta</option></select></label><p class="g-muted">A aprovação atualiza as etapas da Trilha e os cartões do funcionário.</p><button class="g-btn g-primary">Aprovar roteiro</button></form>
+  }
+  @case ('aps-editor') {
+    <div class="g-pagehead"><div><h2>Roteiro modular</h2><p>Marcos Silva · plano baseado na anamnese</p></div></div>
+    <form class="g-stack" data-form="modular" [formGroup]="i.plano" (ngSubmit)="i.salvarPlano()"><section class="g-card"><label>Objetivo combinado<input formControlName="objective" required placeholder="Qual é o objetivo deste acompanhamento?" maxlength="75"></label></section><section class="g-card g-stack"><div class="g-row"><h3>Sequência de etapas</h3><button type="button" class="g-btn" data-action="addStep" (click)="i.executar('addStep')" [disabled]="i.ocupada()">Adicionar etapa</button></div><div class="g-stack">
+    <div class="g-stack" formArrayName="steps">
+    @for (etapa of i.plano.controls.steps.controls; track etapa; let indice = $index) {
+    <fieldset class="g-edit-item" [formGroupName]="indice">
+    <legend>Etapa {{ indice + 1 }}</legend>
+    <div class="g-actions">
+    <button class="g-btn" type="button" [disabled]="indice === 0" (click)="i.subirEtapa(indice)">Subir etapa</button>
+    <button class="g-btn" type="button" [disabled]="i.plano.controls.steps.length === 1" (click)="i.removerEtapa(indice)">Remover</button>
+    </div>
+    <div class="g-editrow">
+    <label>Tipo<select formControlName="type"><option>Consulta</option><option>Exame</option><option>Retorno</option></select></label>
+    <label>Data ou prazo<input formControlName="deadline" required maxlength="30"></label>
+    </div>
+    <label>Nome da etapa<input formControlName="name" required maxlength="60"></label>
+    </fieldset>
+    }
+    </div>
+    </div></section><button class="g-btn g-primary" type="submit" [disabled]="i.ocupada() || i.plano.invalid">Aprovar roteiro modular</button></form>
+  }
+  @case ('aps-qr') {
+    <div class="g-pagehead"><div><h2>Validar atendimento</h2><p>Confirme a etapa de Marcos na Trilha.</p></div><span class="g-pill">QR simulado</span></div>
+    <section class="g-card g-validate"><div class="g-qr" aria-hidden="true"><app-icone nome="qr" /></div><div class="g-stack"><h3 data-bind="nextVisit">{{ p.texto().nextVisit }}</h3><p data-bind="visitLong">{{ p.texto().visitLong }}</p><p class="g-muted">A validação conclui a etapa e credita 20 pontos.</p><button class="g-btn g-primary" data-action="validate" [hidden]="!p.visivel().notValidated" type="button" (click)="i.executar('validate')" [disabled]="i.ocupada()">Simular leitura do QR</button><span class="g-pill good" [hidden]="!p.visivel().validated">Atendimento validado · +20 pts</span></div></section>
+  }
+}

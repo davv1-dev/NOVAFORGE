@@ -1,0 +1,261 @@
+@switch (tela()) {
+  @case ('trilha') {
+    <section class="g-hero g-greeting">
+    <div><p class="g-label">SEU CUIDADO NO TURNO</p><h2>Olá, Marcos!</h2><p><b data-bind="progress">{{ p.texto().progress }}</b> passos concluídos</p><div class="g-segments" role="progressbar" aria-label="Passos concluídos" aria-valuemin="0" aria-valuemax="7" [attr.aria-valuenow]="p.progresso()">@for (passo of p.segmentos; track passo) { <span [class.on]="passo <= p.progresso()"></span> }</div></div>
+    <img class="g-mascot" [src]="p.imagemPitaco()" data-mascot alt="Pitaco" width="101" height="101">
+    </section>
+    <div class="g-row g-section-title"><h2>Minha trilha</h2><button class="g-btn g-small" data-action="openRest" aria-haspopup="dialog" type="button" (click)="i.executar('openRest')" [disabled]="i.ocupada()"><app-icone nome="saude" /> Check-in</button></div>
+    <ol class="g-route">
+    <li><span class="g-node g-node-done"><app-icone nome="feito" /></span><div><h3>Avaliação</h3><p class="g-positive">Concluída</p></div></li>
+    <li><span class="g-node g-node-now"><app-icone nome="iniciar" /></span><div class="g-card g-mission"><div class="g-row"><p class="g-label">AGORA · ROTINA</p><span class="g-pill good" data-bind="habitProgress">{{ p.texto().habitProgress }}</span></div><h3 data-bind="habitName">{{ p.texto().habitName }}</h3><button class="g-btn g-primary g-full" data-go="habito" type="button" (click)="i.ir('habito')">Continuar <app-icone nome="avançar" /></button></div></li>
+    <li><span class="g-node"><app-icone nome="calendario" /></span><div><h3 data-bind="nextVisit">{{ p.texto().nextVisit }}</h3><p data-bind="visitLine">{{ p.texto().visitLine }}</p></div></li>
+    <li><span class="g-node"><app-icone nome="escudo" /></span><div><h3>Cuidado em dia</h3><p>Ao concluir a trilha</p></div></li>
+    </ol>
+    <nav class="g-card g-shortcuts" aria-label="Acesso rápido">
+      <h3>Acesso rápido</h3>
+      <button class="g-text-btn" data-go="roteiro" type="button" (click)="i.ir('roteiro')">Ver roteiro completo <app-icone nome="avançar" /></button>
+      <button class="g-text-btn" data-go="whatsapp" type="button" (click)="i.ir('whatsapp')">Falar com o Saúde Acolhe <app-icone nome="externo" /></button>
+    </nav>
+  }
+  @case ('roteiro') {
+    <h2>Meu roteiro de cuidado</h2><p class="g-muted">Objetivo combinado com a APS</p>
+    <section class="g-hero g-health-intro">
+    <div><p class="g-label">PLANO APROVADO</p><h3 data-bind="plan">{{ p.texto().plan }}</h3><p>Etapas, prazos e retornos do seu plano.</p></div>
+    <img class="g-mascot" [src]="p.dados().plan === 'lombar' ? p.pitaco.pain : p.pitaco.happy" alt="" width="80" height="80">
+    </section>
+    <ol class="g-stack g-steps">
+    @for (etapa of p.etapaModelo(); track $index; let primeira = $first) {
+    @let concluida = primeira || (etapa.type === 'Retorno' && p.validado());
+    <li><div class="g-card g-row">
+    <div><h3>{{ etapa.name }}</h3><p class="g-muted">{{ etapa.type }} · {{ etapa.type === 'Retorno' && !p.dados().modular ? p.texto().visitLong : etapa.deadline }}</p></div>
+    <span class="g-pill" [class.good]="concluida">{{ concluida ? 'Concluída' : 'Prevista' }}</span>
+    </div></li>
+    }
+    </ol>
+  }
+  @case ('agenda') {
+    <h2>Agenda</h2>
+    <section class="g-hero g-appointment">
+    <div class="g-row g-left"><strong class="g-big" data-bind="visitDay">{{ p.texto().visitDay }}</strong><div><p class="g-label" data-bind="visitDate">{{ p.texto().visitDate }}</p><h3 data-bind="visitHour">{{ p.texto().visitHour }}</h3></div></div>
+    <p><b data-bind="visitTitle">{{ p.texto().visitTitle }}</b> · <span data-bind="visitDuration">{{ p.texto().visitDuration }}</span></p><p data-bind="visitPlace">{{ p.texto().visitPlace }}</p>
+    <div class="g-actions"><button class="g-btn g-green" data-action="confirmVisit" type="button" (click)="i.executar('confirmVisit')" [disabled]="i.ocupada() || p.dados().visit !== 'scheduled'">{{ p.dados().visit === 'confirmed' ? 'Confirmada' : 'Confirmar' }}</button><button class="g-btn g-on-blue" data-go="remarcar" type="button" (click)="i.ir('remarcar')" [disabled]="p.validado()">Remarcar</button><button class="g-btn g-on-blue g-full" data-go="falta" type="button" (click)="i.ir('falta')" [disabled]="!p.podeCobrir()">Não vou poder</button></div>
+    </section>
+    <div class="g-card"><div class="g-row"><h3>Situação da consulta</h3><span class="g-pill" data-bind="visitStatus">{{ p.texto().visitStatus }}</span></div><label class="g-check"><input type="checkbox" data-change="shared" [checked]="p.dados().shared" (change)="i.alterar('shared', $event)"> Compartilhar data e horário com a liderança</label></div>
+    <div class="g-card g-action-list"><button class="g-text-btn" data-go="cobertura" type="button" (click)="i.ir('cobertura')">Cobertura de turno <app-icone nome="avançar" /></button><button class="g-text-btn" data-go="validados" type="button" (click)="i.ir('validados')">Atendimentos validados <app-icone nome="avançar" /></button><button class="g-text-btn" data-go="apoio" type="button" (click)="i.ir('apoio')">Pedir apoio à enfermagem <app-icone nome="avançar" /></button></div>
+  }
+  @case ('remarcar') {
+    <h2>Escolha outro horário</h2><p class="g-muted">Seu horário atual fica reservado até a confirmação da troca.</p>
+    <form class="g-card g-stack" data-form="reschedule" (submit)="i.formulario('reschedule', $event)" >
+    @for (horario of p.alternativasHorario(); track horario.indice; let primeira = $first) {
+    <label class="g-option"><input type="radio" name="slot" required [value]="horario.indice" [checked]="primeira">
+    <span><b>{{ horario.long }} · {{ horario.hour }}</b><small>{{ horario.place }}</small></span></label>
+    }
+    <button class="g-btn g-primary g-full">Confirmar novo horário</button></form>
+  }
+  @case ('falta') {
+    <h2>Avisar que vou faltar</h2><p class="g-muted">A equipe da APS recebe o aviso e a vaga volta para a agenda.</p>
+    <form class="g-card g-stack" data-form="absence" (submit)="i.formulario('absence', $event)" ><label>Motivo informado<select name="reason"><option>Mudança de turno</option><option>Conflito de horário</option><option>Imprevisto pessoal</option><option>Prefiro não informar</option></select></label><button class="g-btn g-primary g-full">Enviar aviso</button><button type="button" class="g-btn g-full" data-go="agenda" (click)="i.ir('agenda')">Voltar</button></form>
+  }
+  @case ('cobertura') {
+    <h2>Cobertura de turno</h2>
+    <div class="g-card g-stack"><div class="g-row"><h3>Janela de ausência</h3><span class="g-pill" data-bind="coverageStatus">{{ p.texto().coverageStatus }}</span></div><p data-bind="coverageWindow">{{ p.texto().coverageWindow }}</p><p class="g-muted" data-bind="coverageMode">{{ p.texto().coverageMode }}</p><label [hidden]="p.dados().slot === 1 || !p.visivel().noCoverage">Faixa de horário<select data-change="window" [value]="p.janela()" (change)="i.alterar('window', $event)">@for (janela of p.janelasEscolha(); track janela) { <option [value]="janela">{{ janela.replace("–", " às ") }}</option> }</select></label><p class="g-muted">A liderança recebe nome, setor, data, faixa de horário e situação.</p><button class="g-btn g-primary g-full" data-action="requestCoverage" [hidden]="!p.visivel().noCoverage" type="button" (click)="i.executar('requestCoverage')" [disabled]="i.ocupada() || !p.podeCobrir()">Solicitar cobertura</button><button class="g-btn g-full" data-action="cancelCoverage" [hidden]="!p.visivel().hasCoverage" type="button" (click)="i.executar('cancelCoverage')" [disabled]="i.ocupada()">Cancelar solicitação</button></div>
+  }
+  @case ('validados') {
+    <h2>Atendimentos validados</h2><div class="g-card"><div class="g-row"><div><h3>Avaliação inicial</h3><p class="g-muted">12 nov · Validada pela APS</p></div><span class="g-pill good">+20 pts</span></div></div><div class="g-card" [hidden]="!p.visivel().validated"><div class="g-row"><div><h3>Consulta de retorno</h3><p class="g-muted" data-bind="validationDate">{{ p.texto().validationDate }}</p></div><span class="g-pill good">+20 pts</span></div></div>
+  }
+  @case ('apoio') {
+    <h2>Apoio da enfermagem</h2><p class="g-muted">Seu pedido vai para a equipe da APS.</p>
+    <form class="g-card g-stack" data-form="support" (submit)="i.formulario('support', $event)"  [hidden]="!p.visivel().noSupport"><label>Assunto<select name="topic"><option>Preciso de ajuda com meu retorno</option><option>Dúvida sobre meu plano de cuidado</option></select></label><button class="g-btn g-primary g-full">Enviar pedido</button></form>
+    <div class="g-card" [hidden]="!p.visivel().hasSupport"><span class="g-pill" data-bind="supportStatus">{{ p.texto().supportStatus }}</span><h3 data-bind="supportTopic">{{ p.texto().supportTopic }}</h3><p class="g-muted" data-bind="supportDetail">{{ p.texto().supportDetail }}</p></div>
+  }
+  @case ('whatsapp') {
+    <h2>Saúde Acolhe</h2><div class="g-card g-stack"><div class="g-row g-left"><span class="g-avatar g-chat-symbol"><app-icone nome="conversa" /></span><div><h3>Atendimento pelo WhatsApp</h3><p class="g-muted">Prévia do canal · número de exemplo</p></div></div><p class="g-bubble">Olá, Marcos! Para conversar com o Saúde Acolhe, abra o WhatsApp pelo atalho da Trilha.</p><button class="g-btn g-primary g-full" data-go="apoio" type="button" (click)="i.ir('apoio')">Simular pedido de apoio</button></div>
+  }
+  @case ('saude') {
+    <header class="g-hero g-health-intro">
+    <div><h2>Minha Saúde</h2><p>Escolha o que quer acessar.</p></div>
+    <img class="g-mascot" [src]="p.imagemPitaco()" data-mascot alt="Pitaco" width="101" height="101">
+    </header>
+    <nav class="g-health-menu" aria-label="Opções de Minha Saúde">
+    <button class="g-health-item" type="button" data-go="habito" (click)="i.ir('habito')"><span class="g-health-icon"><app-icone nome="meta" /></span><strong>Hábito do plano</strong><small data-bind="habitProgress">{{ p.texto().habitProgress }}</small></button>
+    <button class="g-health-item" type="button" data-go="descanso" (click)="i.ir('descanso')"><span class="g-health-icon"><app-icone nome="lua" /></span><strong>Descanso</strong><small data-bind="restMenuStatus">{{ p.texto().restMenuStatus }}</small></button>
+    <button class="g-health-item" type="button" data-go="medidas" (click)="i.ir('medidas')"><span class="g-health-icon"><app-icone nome="prancheta" /></span><strong>Medidas e orientações</strong></button>
+    <button class="g-health-item" type="button" data-go="biblioteca" (click)="i.ir('biblioteca')"><span class="g-health-icon"><app-icone nome="livro" /></span><strong>Biblioteca de Saúde</strong></button>
+    <button class="g-health-item g-health-daily" type="button" data-go="cartoes" (click)="i.ir('cartoes')"><span class="g-health-icon"><app-icone nome="cartoes" /></span><strong>Flashcards</strong><small data-bind="dailyCardStatus">{{ p.texto().dailyCardStatus }}</small></button>
+    <button class="g-health-item" type="button" data-go="quiz" (click)="i.ir('quiz')"><span class="g-health-icon"><app-icone nome="lista" /></span><strong>Miniquestionário</strong></button>
+    </nav>
+  }
+  @case ('habito') {
+    <h2>Meu hábito</h2>
+    <section class="g-card g-stack"><p class="g-label">META DE 3 DIAS</p><h3 data-bind="habitName">{{ p.texto().habitName }}</h3><div class="g-days" aria-label="Progresso do hábito"><span>Dia 1</span><span>Dia 2</span><span [class.on]="p.dados().habitDone">Dia 3</span></div><p class="g-muted" data-bind="habitHint">{{ p.texto().habitHint }}</p><button class="g-btn g-primary g-full" data-action="logHabit" [hidden]="!p.visivel().habitOpen" type="button" (click)="i.executar('logHabit')" [disabled]="i.ocupada()">Registrar hoje</button><span class="g-pill good" [hidden]="!p.visivel().habitDone">Meta concluída · +10 pts</span></section>
+    <section class="g-card"><label>Hábito do plano<select data-change="habit" [value]="p.dados().habit" (change)="i.alterar('habit', $event)"><option>Alongar 2 min no DDS</option><option>Fazer uma pausa ativa</option><option>Lembrar da água na pausa</option></select></label></section>
+  }
+  @case ('descanso') {
+    <h2>Meu descanso</h2>
+    <section class="g-card g-stack">
+    <div class="g-row g-left g-rest-heading">
+    <img class="g-mascot" [src]="p.imagemPitaco()" data-mascot alt="Pitaco" width="65" height="65">
+    <div><p class="g-label">PITACO DO DIA</p><h3 data-bind="restTodayTitle">{{ p.texto().restTodayTitle }}</h3><p class="g-muted" data-bind="restTodayInfo">{{ p.texto().restTodayInfo }}</p></div>
+    </div>
+    <button class="g-btn g-primary g-full" type="button" data-action="openRest" aria-haspopup="dialog" data-bind="restAction" (click)="i.executar('openRest')" [disabled]="i.ocupada()">{{ p.texto().restAction }}</button>
+    </section>
+    <section class="g-card"><h3>Histórico de descanso</h3><dl class="g-records">
+    @for (registro of p.historicoDescanso(); track $index) {
+    <div><dt>{{ registro.dia }}</dt><dd>{{ registro.disposicao }}</dd></div>
+    } @empty { <div><dt>Registros anteriores</dt><dd>Nenhum registro</dd></div> }
+    </dl></section>
+  }
+  @case ('medidas') {
+    <h2>Medidas e orientações</h2><section class="g-card"><h3>Medidas de acompanhamento</h3><dl class="g-records"><div><dt>Pressão arterial</dt><dd>120/80 mmHg</dd></div><div><dt>Última atualização</dt><dd>12 nov</dd></div></dl></section><section class="g-card"><h3>Orientações do meu plano</h3><p class="g-muted">Leve suas dúvidas e o registro de como se sentiu no turno ao próximo retorno com a APS.</p><button class="g-btn g-full" data-go="roteiro" type="button" (click)="i.ir('roteiro')">Ver roteiro de cuidado</button></section>
+  }
+  @case ('biblioteca') {
+    <h2>Biblioteca de Saúde</h2><div class="g-stack">
+    @for (licao of p.licoes; track $index) {
+    <div class="g-card g-row"><div><h3>{{ licao[0] }}</h3><p class="g-muted">Leitura · 2 min</p></div>
+    <button class="g-btn" type="button" (click)="i.nav.abrir('licao', $index)">Ler</button>
+    </div>
+    }
+    </div>
+  }
+  @case ('licao') {
+    <h2 data-bind="lessonTitle">{{ p.texto().lessonTitle }}</h2><section class="g-card g-stack"><p class="g-label">LEITURA · 2 MIN</p><p data-bind="lessonBody">{{ p.texto().lessonBody }}</p><button class="g-btn g-primary g-full" data-go="quiz" type="button" (click)="i.ir('quiz')">Ir ao miniquestionário</button></section>
+  }
+  @case ('cartoes') {
+    <div class="g-row g-card-title"><h2>Cartão do dia</h2><span class="g-pill" [class.good]="p.revisou()" data-bind="dailyCardStatus">{{ p.texto().dailyCardStatus }}</span></div>
+    <p class="g-muted" data-bind="dailyCardPlan">{{ p.texto().dailyCardPlan }}</p>
+    <section class="g-card g-flash">
+    <p class="g-label">PERGUNTA</p><h3 data-bind="cardQuestion">{{ p.texto().cardQuestion }}</h3>
+    <button class="g-btn g-small" type="button" data-action="readQuestion" (click)="i.executar('readQuestion')" [disabled]="i.ocupada()"><app-icone nome="audio" /> Ouvir pergunta</button>
+    <div class="g-answer" id="g-daily-answer" [hidden]="!p.visivel().cardOpen"><p class="g-label">RESPOSTA</p><p data-bind="cardAnswer">{{ p.texto().cardAnswer }}</p><button class="g-btn g-small" type="button" data-action="readAnswer" (click)="i.executar('readAnswer')" [disabled]="i.ocupada()"><app-icone nome="audio" /> Ouvir resposta</button></div>
+    <button class="g-btn g-primary g-full" type="button" data-action="flip" [attr.aria-expanded]="p.cartaoAberto()" aria-controls="g-daily-answer" data-bind="cardAction" (click)="i.executar('flip')" [disabled]="i.ocupada()">{{ p.texto().cardAction }}</button>
+    </section>
+    <section class="g-card g-daily-note">
+    <span class="g-health-icon"><app-icone nome="sino" /></span>
+    <div><h3 data-bind="cardReviewHint">{{ p.texto().cardReviewHint }}</h3><p class="g-muted">Quando o próximo cartão sair, você recebe uma notificação no celular.</p></div>
+    </section>
+  }
+  @case ('quiz') {
+    <h2>Miniquestionário</h2><p class="g-muted">Hábitos saudáveis · 3 perguntas</p>
+    <form class="g-stack" data-form="quiz" (submit)="i.formulario('quiz', $event)" ><div class="g-stack">
+    @for (pergunta of p.perguntas; track $index; let indice = $index) {
+    <fieldset class="g-card">
+    <legend>{{ indice + 1 }}. {{ pergunta.title }}</legend>
+    @for (opcao of pergunta.choices; track $index; let escolha = $index) {
+    <label class="g-option"><input type="radio" required [name]="'q' + indice" [value]="escolha"
+    [checked]="p.dados().answers?.[indice] === escolha"> {{ opcao }}</label>
+    }
+    </fieldset>
+    }
+    </div><button class="g-btn g-primary g-full">Ver explicações</button></form>
+  }
+  @case ('resultado') {
+    <h2>Suas respostas</h2><div class="g-card" [hidden]="!p.visivel().quizDone"><h3>Participação registrada</h3><p class="g-positive">+40 pontos pela participação</p></div><div class="g-stack">
+    @for (pergunta of p.perguntas; track $index; let indice = $index) {
+    <section class="g-card g-stack"><h3>{{ pergunta.title }}</h3>
+    @if (p.dados().answers; as respostas) { <p class="g-muted">Sua resposta: {{ pergunta.choices[respostas[indice]] }}</p> }
+    <p><b>{{ pergunta.choices[pergunta.correct] }}</b></p><p class="g-muted">{{ pergunta.reason }}</p>
+    </section>
+    }
+    </div><button class="g-btn g-full" data-go="biblioteca" type="button" (click)="i.ir('biblioteca')">Voltar à Biblioteca</button>
+  }
+  @case ('carteira') {
+    <h2>Minha carteira</h2><section class="g-hero"><p class="g-label">SALDO DISPONÍVEL</p><div class="g-big"><span data-bind="balance">{{ p.texto().balance }}</span> <small>pts</small></div><button class="g-btn g-on-blue" data-go="catalogo" type="button" (click)="i.ir('catalogo')">Ver catálogo</button></section><section class="g-card"><h3>Extrato</h3><dl class="g-records">
+    @for (movimento of p.dados().ledger; track $index) {
+    <div><dt>{{ movimento[0] }}</dt><dd>{{ p.totalPontos(movimento[1]) }}</dd></div>
+    } @empty { <div><dt>Movimentações</dt><dd>Nenhuma movimentação</dd></div> }
+    </dl></section><button class="g-btn g-full" data-go="meus-resgates" type="button" (click)="i.ir('meus-resgates')">Meus resgates</button>
+  }
+  @case ('catalogo') {
+    <div class="g-row"><h2>Catálogo</h2><span class="g-pill good"><span data-bind="balance">{{ p.texto().balance }}</span>&nbsp;pts</span></div><label>Categoria<select data-change="category" [value]="p.filtroCategoria()" (change)="i.alterar('category', $event)">
+    <option>Todas</option>@for (categoria of p.categorias; track categoria) { <option>{{ categoria }}</option> }
+    </select></label><div class="g-stack">
+    @for (premio of p.vitrines(); track premio.id) {
+    <div class="g-card g-row"><div><h3>{{ premio.name }}</h3><p class="g-muted">{{ premio.price }} pts · {{ p.disponibilidade(premio) ? 'Disponível' : 'Sem estoque' }}</p></div>
+    <button class="g-btn" type="button" (click)="i.nav.abrir('premio', premio.id)">Ver</button>
+    </div>
+    } @empty { <p class="g-empty">Nenhum prêmio nesta categoria.</p> }
+    </div><button class="g-btn g-full" data-go="primeiro" type="button" (click)="i.ir('primeiro')">Regra planejada para o primeiro resgate</button>
+  }
+  @case ('premio') {
+    <h2 data-bind="rewardName">{{ p.texto().rewardName }}</h2><section class="g-card g-stack"><span class="g-reward-icon"><app-icone [nome]="p.iconePremio()" /></span><div class="g-row"><span class="g-pill" data-bind="rewardCategory">{{ p.texto().rewardCategory }}</span><b data-bind="rewardPrice">{{ p.texto().rewardPrice }}</b></div><p data-bind="rewardStock">{{ p.texto().rewardStock }}</p><p class="g-muted">Saldo atual <b><span data-bind="balance">{{ p.texto().balance }}</span> pts</b></p><p class="g-muted" data-bind="rewardHint">{{ p.texto().rewardHint }}</p><button class="g-btn g-primary g-full" data-action="redeem" type="button" (click)="i.executar('redeem')" [disabled]="i.ocupada() || !p.podeResgatar()">Solicitar resgate</button></section>
+  }
+  @case ('meus-resgates') {
+    <h2>Meus resgates</h2><div class="g-stack">
+    @for (pedido of p.dados().requests; track pedido.id) {
+    <div class="g-card g-row"><div><h3>{{ pedido.name }}</h3><p class="g-muted">{{ pedido.category }} · {{ pedido.price }} pts</p></div>
+    <span class="g-pill" [class]="p.estiloStatus(pedido.status)">{{ p.rotulosResgate[pedido.status] }}</span></div>
+    } @empty { <p class="g-empty">Você ainda não solicitou um resgate.</p> }
+    </div><button class="g-btn g-full" data-go="catalogo" type="button" (click)="i.ir('catalogo')">Ver catálogo</button>
+  }
+  @case ('primeiro') {
+    <h2>Primeiro resgate</h2><div class="g-card g-stack"><p class="g-label">REGRA PLANEJADA</p><h3>Complete 10 dias de uso ativo</h3><p>O primeiro resgate também exige saldo suficiente, inclusive para o prêmio com menor valor em pontos.</p><p class="g-muted">As ações que contarão como uso ativo e a necessidade de dias consecutivos ainda estão em definição.</p><button class="g-btn g-full" data-go="catalogo" type="button" (click)="i.ir('catalogo')">Voltar ao catálogo</button></div>
+  }
+  @case ('conquistas') {
+    <header class="g-hero g-health-intro">
+    <div><h2>Conquistas</h2><p><b data-bind="balance">{{ p.texto().balance }}</b> pontos disponíveis</p></div>
+    <img class="g-mascot" [src]="p.pitaco.forte" alt="Pitaco celebrando as conquistas" width="80" height="80">
+    </header>
+    <nav class="g-health-menu g-achievements-menu" aria-label="Opções de Conquistas">
+    <button class="g-health-item" type="button" data-go="selos" (click)="i.ir('selos')"><span class="g-health-icon"><app-icone nome="medalha" /></span><strong>Selos</strong></button>
+    <button class="g-health-item" type="button" data-go="carteira" (click)="i.ir('carteira')"><span class="g-health-icon"><app-icone nome="carteira" /></span><strong>Carteira</strong><small>Saldo e extrato</small></button>
+    <button class="g-health-item" type="button" data-go="catalogo" (click)="i.ir('catalogo')"><span class="g-health-icon"><app-icone nome="presente" /></span><strong>Catálogo</strong></button>
+    <button class="g-health-item" type="button" data-go="meus-resgates" (click)="i.ir('meus-resgates')"><span class="g-health-icon"><app-icone nome="recibo" /></span><strong>Meus resgates</strong></button>
+    <button class="g-health-item" type="button" data-go="figurinha" (click)="i.ir('figurinha')"><span class="g-health-icon"><app-icone nome="figurinha" /></span><strong>Figurinha do Pitaco</strong></button>
+    </nav>
+  }
+  @case ('selos') {
+    <h2>Selos</h2>
+    <section class="g-card g-stack">
+    <div class="g-row g-left"><span class="g-reward-icon"><app-icone nome="medalha" /></span><div><h3>Cuidado em dia</h3><p class="g-muted">Selo ao completar a trilha</p></div></div>
+    <div class="g-row g-left"><span class="g-reward-icon"><app-icone nome="estrela" /></span><div><h3>Equipe em destaque</h3><p class="g-muted">Reconhecimento mensal do setor · planejado</p></div></div>
+    </section>
+    <div class="g-stack" [hidden]="p.digitais().length === 0">
+    @for (pedido of p.digitais(); track pedido.id) {
+    <div class="g-card g-row"><div><h3>{{ pedido.name }}</h3><p class="g-muted">Resgate concluído</p></div>
+    <span class="g-pill good">Resgatado</span>
+    </div>
+    }
+    </div>
+  }
+  @case ('figurinha') {
+    <h2>Figurinha do Pitaco</h2><section class="g-card g-stack"><img class="g-mascot g-center" [src]="p.pitaco.happy" alt="Figurinha com Pitaco de capacete amarelo" width="101" height="101"><a class="g-btn g-primary g-full" [href]="p.pitaco.happy" download="figurinha-pitaco.png">Baixar figurinha</a></section>
+  }
+  @case ('perfil') {
+    <h2>Perfil</h2><div class="g-card g-row g-left"><span class="g-avatar" aria-hidden="true">MS</span><div><h3>Marcos Silva</h3><p class="g-muted">Produção · Turno A</p></div></div><section class="g-card g-stack"><h3>Acessibilidade</h3><label class="g-option"><input type="checkbox" data-change="largeText" [checked]="p.dados().largeText" (change)="i.alterar('largeText', $event)"><span><b>Letra grande</b><small>Aumenta os textos do aplicativo.</small></span></label><label class="g-option"><input type="checkbox" data-change="contrast" [checked]="p.dados().contrast" (change)="i.alterar('contrast', $event)"><span><b>Alto contraste</b><small>Reforça textos e contornos.</small></span></label></section><div class="g-card g-action-list"><button class="g-text-btn" data-go="carteira" type="button" (click)="i.ir('carteira')">Minha carteira <app-icone nome="avançar" /></button><button class="g-text-btn" data-go="avisos" type="button" (click)="i.ir('avisos')">Notificações <app-icone nome="avançar" /></button></div>
+  }
+  @case ('avisos') {
+    <h2>Notificações</h2><div class="g-stack">
+    @for (aviso of p.avisos(); track aviso.id) {
+    <button type="button" class="g-card g-notice" (click)="i.marcarAviso(aviso)" [disabled]="i.ocupada()">
+    <span><b>{{ aviso.titulo }}</b><small>{{ aviso.descricao }}</small></span>
+    @if (p.leu(aviso.id)) { <app-icone nome="avançar" /> } @else { <span class="g-pill">Novo</span> }
+    </button>
+    } @empty { <p class="g-empty">Nenhuma notificação neste perfil.</p> }
+    </div>
+    <button class="g-btn" type="button" data-go="celular" (click)="i.ir('celular')">
+      <app-icone nome="celular" /> Simular notificações no celular
+    </button>
+  }
+  @case ('celular') {
+    <section class="g-lock-screen" aria-label="Prévia da tela bloqueada">
+    <div class="g-row g-lock-status"><app-icone nome="cadeado" /><span class="g-lock-status-icons"><app-icone nome="wifi" /><app-icone nome="bateria" /></span></div>
+    <div class="g-lock-time"><p>
+    {{ p.dataDoCelular() }}
+    </p><time>
+    {{ p.horaDoCelular() }}
+    </time></div>
+    <h2>Notificações</h2>
+    <button class="g-push" type="button" data-action="restPush" (click)="i.executar('restPush')" [disabled]="i.ocupada()">
+    <span class="g-push-brand" aria-hidden="true">S+</span>
+    <span><span class="g-push-source">SESI+ Presente</span><strong>Pitaco do dia</strong><span data-bind="restPushMessage">{{ p.texto().restPushMessage }}</span></span>
+    <small data-bind="restPushStatus">{{ p.texto().restPushStatus }}</small>
+    </button>
+    <button class="g-push" type="button" data-action="cardPush" (click)="i.executar('cardPush')" [disabled]="i.ocupada()">
+    <span class="g-push-brand" aria-hidden="true">S+</span>
+    <span><span class="g-push-source">SESI+ Presente</span><strong>Flashcard do dia</strong><span data-bind="cardPushMessage">{{ p.texto().cardPushMessage }}</span></span>
+    <small data-bind="cardPushStatus">{{ p.texto().cardPushStatus }}</small>
+    </button>
+    <button class="g-btn g-on-blue g-lock-open" type="button" data-go="avisos" (click)="i.ir('avisos')">Voltar para Notificações</button>
+    </section>
+  }
+}
